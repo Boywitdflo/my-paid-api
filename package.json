@@ -1,7 +1,7 @@
 {
   "name": "my-paid-api",
   "version": "3.0.0",
-  "description": "A USDC micropayment API using x402 on Base mainnet with Bazaar discovery and OpenAPI documentation.",
+  "description": "USDC micropayment API using x402 on Base mainnet with Bazaar discovery.",
   "type": "module",
   "main": "server.js",
   "scripts": {
