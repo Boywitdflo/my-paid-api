@@ -1,28 +1,27 @@
 {
   "name": "my-paid-api",
-  "version": "1.0.0",
-  "description": "A developer-friendly, USDC payment-enabled API built with Node.js, Express, and the x402 payment protocol on the Base network.",
-  "keywords": [
-    "API",
-    "USDC",
-    "x402",
-    "Base",
-    "blockchain",
-    "micropayments",
-    "Web3",
-    "pay-per-request",
-    "decentralized-payments"
-  ],
-  "author": "My Paid API",
-  "license": "MIT",
+  "version": "2.1.0",
+  "description": "A developer-friendly blockchain payment API built with Node.js, Express and the x402 protocol. Supports USDC micropayments, secure pay-per-request access, and premium API services on Base Sepolia.",
+  "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
+  "keywords": [
+    "x402",
+    "USDC",
+    "Base",
+    "Web3",
+    "API",
+    "micropayments",
+    "blockchain",
+    "AI-agents"
+  ],
+  "license": "MIT",
   "dependencies": {
     "express": "^4.21.2",
-    "@x402/express": "latest",
-    "@x402/core": "latest",
-    "@x402/evm": "latest"
+    "@x402/express": "2.33.0",
+    "@x402/core": "2.33.0",
+    "@x402/evm": "2.33.0"
   }
 }
