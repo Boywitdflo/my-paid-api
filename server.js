@@ -1,7 +1,10 @@
 import express from "express";
-import { paymentMiddleware, x402ResourceServer } from "@x402/express";
-import { HTTPFacilitatorClient } from "@x402/core/server";
+import {
+  paymentMiddleware,
+  x402ResourceServer
+} from "@x402/express";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
+import { HTTPFacilitatorClient } from "@x402/core/server";
 
 const app = express();
 
@@ -11,7 +14,7 @@ const facilitator = new HTTPFacilitatorClient({
   url: "https://x402.org/facilitator"
 });
 
-const resourceServer = new x402ResourceServer(facilitator)
+const server = new x402ResourceServer(facilitator)
   .register("eip155:84532", new ExactEvmScheme());
 
 app.get("/", (req, res) => {
@@ -34,12 +37,13 @@ app.use(
           scheme: "exact",
           price: "$0.005",
           network: "eip155:84532",
-          payTo
+          payTo: payTo
         }],
-        description: "Premium access to My Paid API"
+        description: "Premium API access through USDC micropayments",
+        mimeType: "application/json"
       }
     },
-    resourceServer
+    server
   )
 );
 
@@ -47,9 +51,12 @@ app.get("/paid", (req, res) => {
   res.json({
     message: "Payment verified",
     service: "My Paid API",
-    result: "Protected API access granted"
+    result: "Premium access granted"
   });
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`API running on ${PORT}`));
+
+app.listen(PORT, () => {
+  console.log(`My Paid API running on port ${PORT}`);
+});
