@@ -1,6 +1,8 @@
 import express from "express";
 
-import { paymentMiddleware } from "@x402/express";
+import {
+  paymentMiddleware
+} from "@x402/express";
 
 import {
   x402ResourceServer,
@@ -18,7 +20,8 @@ import {
 const app = express();
 
 const PORT = process.env.PORT || 3000;
-const VERSION = "3.0.0";
+
+const VERSION = "4.0.0";
 
 const NETWORK = "eip155:8453";
 
@@ -31,17 +34,23 @@ if (!PAY_TO || !/^0x[a-fA-F0-9]{40}$/.test(PAY_TO)) {
   throw new Error("A valid PAY_TO_ADDRESS is required");
 }
 
-// Browser CORS
+// CORS configuration
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+
+  res.setHeader(
+    "Access-Control-Allow-Methods",
+    "GET, OPTIONS"
+  );
+
   res.setHeader(
     "Access-Control-Allow-Headers",
     "Content-Type, PAYMENT-SIGNATURE"
   );
+
   res.setHeader(
     "Access-Control-Expose-Headers",
-    "PAYMENT-REQUIRED, PAYMENT-RESPONSE"
+    "PAYMENT-REQUIRED, PAYMENT-RESPONSE, EXTENSION-RESPONSES"
   );
 
   if (req.method === "OPTIONS") {
@@ -51,9 +60,9 @@ app.use((req, res, next) => {
   next();
 });
 
-// Mainnet payment facilitator
+// PayAI facilitator
 const facilitator = new HTTPFacilitatorClient({
-  url: "https://api.cdp.coinbase.com/platform/v2/x402"
+  url: "https://facilitator.payai.network"
 });
 
 // x402 resource server
@@ -61,18 +70,20 @@ const resourceServer = new x402ResourceServer(facilitator);
 
 registerExactEvmScheme(resourceServer);
 
-// Main API
+// Main information endpoint
 app.get("/", (req, res) => {
   res.json({
     name: "My Paid API",
     version: VERSION,
     status: "online",
     network: NETWORK,
-    paymentProtocol: "x402"
+    networkName: "Base Mainnet",
+    paymentProtocol: "x402",
+    facilitator: "PayAI"
   });
 });
 
-// Health
+// Health endpoint
 app.get("/health", (req, res) => {
   res.json({
     status: "healthy",
@@ -80,31 +91,38 @@ app.get("/health", (req, res) => {
   });
 });
 
-// Version
+// Version endpoint
 app.get("/version", (req, res) => {
   res.json({
     version: VERSION,
     network: NETWORK,
     networkName: "Base Mainnet",
-    paymentProtocol: "x402"
+    paymentProtocol: "x402",
+    facilitator: "PayAI"
   });
 });
 
-// OpenAPI
+// OpenAPI documentation
 app.get("/openapi.json", (req, res) => {
   res.json({
     openapi: "3.1.0",
     info: {
       title: "My Paid API",
       version: VERSION,
-      description: "USDC-paid API access using x402."
+      description:
+        "USDC-paid API access using x402 on Base mainnet."
     },
-    servers: [{ url: BASE_URL }],
+    servers: [
+      {
+        url: BASE_URL
+      }
+    ],
     paths: {
       "/paid": {
         get: {
           summary: "Access premium API data",
-          description: "Costs $0.005 USDC on Base mainnet.",
+          description:
+            "Costs $0.005 USDC on Base mainnet.",
           responses: {
             "200": {
               description: "Payment accepted."
@@ -119,12 +137,13 @@ app.get("/openapi.json", (req, res) => {
   });
 });
 
-// x402 discovery
+// x402 discovery endpoint
 app.get("/.well-known/x402", (req, res) => {
   res.json({
     name: "My Paid API",
     version: VERSION,
     protocol: "x402",
+    facilitator: "PayAI",
     resources: [
       {
         url: `${BASE_URL}/paid`,
@@ -156,71 +175,24 @@ const bazaarMetadata = declareDiscoveryExtension({
     schema: {
       type: "object",
       properties: {
-        success: { type: "boolean" },
-        message: { type: "string" },
-        service: { type: "string" },
-        result: { type: "string" }
+        success: {
+          type: "boolean"
+        },
+        message: {
+          type: "string"
+        },
+        service: {
+          type: "string"
+        },
+        result: {
+          type: "string"
+        }
       }
     }
   }
 });
 
-// Compatibility: return the 402 challenge in JSON as well
-// as in the standard PAYMENT-REQUIRED header.
-app.use((req, res, next) => {
-  const originalEnd = res.end;
-
-  res.end = function (chunk, encoding, callback) {
-    if (res.statusCode === 402) {
-      const header = res.getHeader("PAYMENT-REQUIRED");
-
-      if (header) {
-        try {
-          let challenge;
-
-          try {
-            challenge = JSON.parse(String(header));
-          } catch {
-            challenge = JSON.parse(
-              Buffer.from(String(header), "base64").toString("utf8")
-            );
-          }
-
-          const body = JSON.stringify(challenge);
-
-          res.setHeader(
-            "Content-Type",
-            "application/json; charset=utf-8"
-          );
-
-          res.setHeader(
-            "Content-Length",
-            Buffer.byteLength(body)
-          );
-
-          if (typeof encoding === "function") {
-            callback = encoding;
-          }
-
-          return originalEnd.call(
-            this,
-            body,
-            "utf8",
-            callback
-          );
-        } catch (error) {
-          console.error("402 JSON conversion failed:", error);
-        }
-      }
-    }
-
-    return originalEnd.call(this, chunk, encoding, callback);
-  };
-
-  next();
-});
-
-// Protect paid endpoint
+// Protect paid endpoint with x402
 app.use(
   paymentMiddleware(
     {
@@ -244,7 +216,12 @@ app.use(
           description: "My Paid API premium endpoint",
           mimeType: "application/json",
           serviceName: "My Paid API",
-          tags: ["USDC", "API", "Web3", "AI-agents"]
+          tags: [
+            "USDC",
+            "API",
+            "Web3",
+            "AI-agents"
+          ]
         },
 
         extensions: {
@@ -256,7 +233,7 @@ app.use(
   )
 );
 
-// Paid response
+// Paid API response
 app.get("/paid", (req, res) => {
   res.json({
     success: true,
@@ -266,7 +243,7 @@ app.get("/paid", (req, res) => {
   });
 });
 
-// 404
+// Handle unknown endpoints
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -284,8 +261,13 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start
+// Start server
 app.listen(PORT, () => {
-  console.log(`My Paid API ${VERSION} running on port ${PORT}`);
+  console.log(
+    `My Paid API ${VERSION} running on port ${PORT}`
+  );
+
   console.log(`Network: ${NETWORK}`);
+
+  console.log("Facilitator: PayAI");
 });
